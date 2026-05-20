@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《搜神記》AI 動畫短片企劃書</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* 自定義滾動條 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        /* 暫存提示樣式 */
+        .save-notification {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background-color: #10b981;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .save-notification.show {
+            opacity: 1;
+        }
+        .save-notification.warning {
+            background-color: #f59e0b;
+        }
+        .save-notification.error {
+            background-color: #ef4444;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen pb-20">
+
+    <!-- 頂部導航/標題 -->
+    <header class="bg-indigo-900 text-white py-8 shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold tracking-wider flex items-center gap-3">
+                        <i data-lucide="clapperboard" class="w-8 h-8"></i>
+                        《搜神記》生成式 AI 動畫短片企劃書
+                    </h1>
+                    <p class="mt-2 text-indigo-200">請依序填寫以下企劃內容，完成後即可匯出包含「專屬封面」的 Word 檔案繳交。</p>
+                    <p class="mt-1 text-sm text-indigo-300">💡 提示：影片長度需控制在 30 秒至 90 秒之間。</p>
+                </div>
+                <!-- 頂部操作按鈕組 -->
+                <div class="mt-4 md:mt-0 flex flex-wrap gap-3">
+                    <button 
+                        type="button" 
+                        onclick="manualSave()" 
+                        class="flex items-center gap-2 px-5 py-2.5 bg-white text-indigo-900 font-medium rounded-lg hover:bg-indigo-50 transition shadow-md"
+                    >
+                        <i data-lucide="save" class="w-5 h-5"></i>
+                        手動暫存
+                    </button>
+                    <button 
+                        type="button" 
+                        onclick="clearFormData()" 
+                        class="flex items-center gap-2 px-5 py-2.5 bg-red-500 text-white font-medium rounded-lg hover:bg-red-600 transition shadow-md"
+                    >
+                        <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        清除暫存
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 space-y-8">
+        
+        <form id="planningForm" onsubmit="event.preventDefault();">
+            <!-- 區塊 1：基本資料 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2 border-b pb-2">
+                    <i data-lucide="user" class="w-5 h-5 text-indigo-600"></i>
+                    一、基本資料
+                </h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">班級</label>
+                        <input type="text" id="studentClass" required placeholder="例如：三年甲班" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">學號</label>
+                        <input type="text" id="studentId" required placeholder="例如：1100101" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">姓名</label>
+                        <input type="text" id="studentName" required placeholder="例如：王小明" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 區塊 2：文本選擇與概念 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2 border-b pb-2">
+                    <i data-lucide="book-open" class="w-5 h-5 text-indigo-600"></i>
+                    二、文本選擇與改編概念
+                </h2>
+                <div class="space-y-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">選擇的《搜神記》篇名</label>
+                        <input type="text" id="storyTitle" required placeholder="例如：干將莫邪、定伯賣鬼、董永..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">原著故事簡述 (約 50-100 字)</label>
+                        <textarea id="originalPlot" required rows="3" placeholder="請簡短說明這篇故事原本在說什麼..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition resize-none" oninput="saveFormData()"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">影片核心改編概念 (約 100-200 字)</label>
+                        <p class="text-xs text-slate-500 mb-2">請說明你要如何改編？例如：將背景移到賽博龐克未來城市、改變敘事視角、或是強調某個現代議題等。</p>
+                        <textarea id="adaptationConcept" required rows="4" placeholder="我的改編想法是..." class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition resize-none" oninput="saveFormData()"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">視覺風格設定</label>
+                        <input type="text" id="visualStyle" required placeholder="例如：水墨畫風、3D 皮克斯風格、黑暗奇幻、寫實電影風" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 區塊 3：AI 工具規劃 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2 border-b pb-2">
+                    <i data-lucide="cpu" class="w-5 h-5 text-indigo-600"></i>
+                    三、AI 工具使用規劃
+                </h2>
+                <p class="text-sm text-slate-600 mb-4">請列出你預計在製作這部短片時，會使用到哪些生成式 AI 工具：</p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">圖像生成 (Text-to-Image)</label>
+                        <input type="text" id="aiImageTool" placeholder="如：Midjourney, Bing Image Creator, Leonardo.ai" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">影片生成 (Image/Text-to-Video)</label>
+                        <input type="text" id="aiVideoTool" placeholder="如：Runway Gen-2, Pika, Hailuo, Luma" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">音效與配音 (Audio/Voice)</label>
+                        <input type="text" id="aiAudioTool" placeholder="如：ElevenLabs, Suno, 剪映" class="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition" oninput="saveFormData()">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 區塊 4：分鏡腳本 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8">
+                <div class="flex flex-col md:flex-row md:items-center justify-between mb-4 border-b pb-2">
+                    <h2 class="text-xl font-bold text-indigo-900 flex items-center gap-2">
+                        <i data-lucide="layout-template" class="w-5 h-5 text-indigo-600"></i>
+                        四、分鏡腳本 (Storyboard)
+                    </h2>
+                    <div class="mt-2 md:mt-0 flex items-center gap-4">
+                        <div class="bg-slate-100 px-4 py-1.5 rounded-full text-sm font-medium">
+                            總時長：<span id="totalTimeDisplay" class="text-red-600 font-bold text-lg">0</span> 秒
+                            <span id="timeStatus" class="text-xs ml-2 text-red-500">(請介於 30-90 秒)</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse" id="storyboardTable">
+                        <thead>
+                            <tr class="bg-indigo-50 text-indigo-900 text-sm">
+                                <th class="p-3 border border-indigo-100 w-16 text-center">鏡頭</th>
+                                <th class="p-3 border border-indigo-100 w-24 text-center">秒數</th>
+                                <th class="p-3 border border-indigo-100 min-w-[200px]">畫面內容與 Prompt 提示詞預想</th>
+                                <th class="p-3 border border-indigo-100 min-w-[150px]">鏡頭動態描述</th>
+                                <th class="p-3 border border-indigo-100 min-w-[150px]">音效/配音/字幕</th>
+                                <th class="p-3 border border-indigo-100 w-16 text-center">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="storyboardBody">
+                            <!-- 預設第一行 -->
+                            <tr class="scene-row">
+                                <td class="p-3 border border-slate-200 text-center font-medium text-slate-500 scene-number">1</td>
+                                <td class="p-3 border border-slate-200">
+                                    <input type="number" min="1" value="5" class="scene-time w-full px-2 py-1 text-center border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" oninput="calculateTotalTime(); saveFormData()">
+                                </td>
+                                <td class="p-3 border border-slate-200">
+                                    <textarea rows="2" class="scene-visual w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="例如：夜間起霧的森林，一個穿著古裝的書生背著書簍，神色慌張。" oninput="saveFormData()"></textarea>
+                                </td>
+                                <td class="p-3 border border-slate-200">
+                                    <textarea rows="2" class="scene-motion w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="緩慢向前推進 (Zoom in)" oninput="saveFormData()"></textarea>
+                                </td>
+                                <td class="p-3 border border-slate-200">
+                                    <textarea rows="2" class="scene-audio w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="音效：貓頭鷹叫聲、踩碎枯葉的腳步聲" oninput="saveFormData()"></textarea>
+                                </td>
+                                <td class="p-3 border border-slate-200 text-center">
+                                    <button type="button" onclick="removeScene(this)" class="text-red-500 hover:text-red-700 disabled:opacity-50" disabled title="無法刪除最後一個鏡頭">
+                                        <i data-lucide="trash-2" class="w-5 h-5 mx-auto"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <div class="mt-4 flex justify-center">
+                    <button type="button" onclick="addScene()" class="flex items-center gap-2 px-6 py-2 bg-indigo-50 text-indigo-600 font-medium rounded-lg hover:bg-indigo-100 transition border border-indigo-200">
+                        <i data-lucide="plus-circle" class="w-5 h-5"></i>
+                        新增鏡頭
+                    </button>
+                </div>
+            </section>
+
+            <!-- 區塊 5：影片成品連結 -->
+            <section class="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-8 border-l-4 border-l-red-500">
+                <h2 class="text-xl font-bold text-indigo-900 mb-4 flex items-center gap-2 border-b pb-2">
+                    <i data-lucide="youtube" class="w-6 h-6 text-red-600"></i>
+                    五、影片成品連結
+                </h2>
+                
+                <!-- 提醒區塊 -->
+                <div class="bg-amber-50 rounded-lg p-4 mb-5 flex gap-3 border border-amber-200">
+                    <i data-lucide="bell-ring" class="w-6 h-6 text-amber-500 flex-shrink-0 mt-0.5"></i>
+                    <div>
+                        <h3 class="text-amber-800 font-bold mb-1">上傳提醒</h3>
+                        <p class="text-sm text-amber-700 leading-relaxed">
+                            請務必將完成的動畫短片上傳至 <strong>YouTube</strong>。設定隱私權時，請選擇<strong>「公開」</strong>或<strong>「不公開」</strong>（請勿設為私人，否則老師無法觀看評分）。上傳完成後，請將影片網址貼在下方欄位。
+                        </p>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-2">請貼上您的 YouTube 影片網址：</label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i data-lucide="link" class="h-5 w-5 text-slate-400"></i>
+                        </div>
+                        <input type="url" id="youtubeLink" placeholder="例如：https://youtu.be/..." class="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none transition text-slate-700 placeholder-slate-400" oninput="saveFormData()">
+                    </div>
+                    <p class="mt-2 text-xs text-slate-500">※ 如果企劃書提交時影片尚未完成，此欄位可暫時留白或填寫「製作中」。</p>
+                </div>
+            </section>
+
+            <!-- 匯出按鈕 -->
+            <div class="flex flex-col items-center mt-10">
+                <button type="button" onclick="exportToWord()" class="flex items-center gap-3 px-8 py-4 bg-indigo-600 text-white text-lg font-bold rounded-xl hover:bg-indigo-700 shadow-lg hover:shadow-xl transition transform hover:-translate-y-1">
+                    <i data-lucide="file-down" class="w-6 h-6"></i>
+                    匯出為 Word 檔
+                </button>
+                <p class="text-sm text-slate-500 mt-3 flex items-center gap-1">
+                    <i data-lucide="info" class="w-4 h-4"></i>
+                    系統將自動為您生成包含資訊的專業企劃書封面
+                </p>
+            </div>
+        </form>
+    </main>
+
+    <footer class="mt-16 text-center text-slate-500 text-sm">
+        <p>《搜神記》AI 動畫短片企劃書產生器 | 為教育用途設計</p>
+    </footer>
+
+    <!-- 暫存提示框 -->
+    <div id="saveNotification" class="save-notification">
+        已自動儲存您的填寫內容 ✔
+    </div>
+
+    <script>
+        // 初始化 Lucide 圖標
+        lucide.createIcons();
+
+        // --- 暫存功能核心配置 ---
+        const STORAGE_KEY = 'souShenJi_animation_planner'; // 儲存用的唯一鍵值
+        const saveNotification = document.getElementById('saveNotification');
+        
+        // 頁面載入時自動還原儲存的資料
+        window.onload = function() {
+            loadFormData(); // 載入本機儲存的資料
+            calculateTotalTime(); // 計算分鏡總時長
+        }
+
+        /**
+         * 儲存所有表單資料到本機 localStorage
+         * 包含基本資訊、AI工具規劃、分鏡腳本等所有內容
+         */
+        function saveFormData() {
+            // 收集基本資料
+            const formData = {
+                studentClass: document.getElementById('studentClass').value,
+                studentId: document.getElementById('studentId').value,
+                studentName: document.getElementById('studentName').value,
+                storyTitle: document.getElementById('storyTitle').value,
+                originalPlot: document.getElementById('originalPlot').value,
+                adaptationConcept: document.getElementById('adaptationConcept').value,
+                visualStyle: document.getElementById('visualStyle').value,
+                aiImageTool: document.getElementById('aiImageTool').value,
+                aiVideoTool: document.getElementById('aiVideoTool').value,
+                aiAudioTool: document.getElementById('aiAudioTool').value,
+                youtubeLink: document.getElementById('youtubeLink').value,
+                // 收集分鏡表每一筆資料
+                storyboard: []
+            };
+
+            // 收集分鏡表所有行的資料
+            const rows = document.querySelectorAll('.scene-row');
+            rows.forEach(row => {
+                formData.storyboard.push({
+                    time: row.querySelector('.scene-time').value,
+                    visual: row.querySelector('.scene-visual').value,
+                    motion: row.querySelector('.scene-motion').value,
+                    audio: row.querySelector('.scene-audio').value
+                });
+            });
+
+            // 儲存到本機（轉為JSON字串）
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(formData));
+        }
+
+        /**
+         * 顯示儲存提示框（3秒後自動隱藏）
+         * @param {string} message 自訂提示訊息
+         * @param {string} type 提示類型：success(預設)/warning/error
+         */
+        function showSaveNotification(message = '已自動儲存您的填寫內容 ✔', type = 'success') {
+            saveNotification.textContent = message;
+            // 移除所有類型樣式
+            saveNotification.classList.remove('warning', 'error');
+            // 添加對應類型樣式
+            if (type === 'warning') {
+                saveNotification.classList.add('warning');
+            } else if (type === 'error') {
+                saveNotification.classList.add('error');
+            }
+            
+            saveNotification.classList.add('show');
+            setTimeout(() => {
+                saveNotification.classList.remove('show');
+            }, 3000);
+        }
+
+        /**
+         * 手動暫存功能
+         */
+        function manualSave() {
+            saveFormData();
+            showSaveNotification('已手動儲存所有內容 ✔');
+        }
+
+        /**
+         * 清除所有暫存資料並重置表單
+         */
+        function clearFormData() {
+            // 確認對話框，防止誤操作
+            const confirmClear = confirm('⚠️ 確定要清除所有暫存資料嗎？\n\n此操作將刪除所有已填寫的內容，且無法復原！');
+            if (!confirmClear) return;
+
+            // 1. 清除 localStorage 中的資料
+            localStorage.removeItem(STORAGE_KEY);
+
+            // 2. 重置所有基本資料欄位
+            document.getElementById('studentClass').value = '';
+            document.getElementById('studentId').value = '';
+            document.getElementById('studentName').value = '';
+            document.getElementById('storyTitle').value = '';
+            document.getElementById('originalPlot').value = '';
+            document.getElementById('adaptationConcept').value = '';
+            document.getElementById('visualStyle').value = '';
+            document.getElementById('aiImageTool').value = '';
+            document.getElementById('aiVideoTool').value = '';
+            document.getElementById('aiAudioTool').value = '';
+            document.getElementById('youtubeLink').value = '';
+
+            // 3. 重置分鏡表到初始狀態（只保留一行）
+            const tbody = document.getElementById('storyboardBody');
+            while (tbody.children.length > 1) {
+                tbody.removeChild(tbody.lastChild);
+            }
+
+            // 4. 重置第一行分鏡的內容
+            const firstRow = tbody.querySelector('.scene-row');
+            firstRow.querySelector('.scene-time').value = 5;
+            firstRow.querySelector('.scene-visual').value = '';
+            firstRow.querySelector('.scene-motion').value = '';
+            firstRow.querySelector('.scene-audio').value = '';
+
+            // 5. 更新分鏡編號和刪除按鈕狀態
+            updateSceneNumbers();
+
+            // 6. 重新計算總時長
+            calculateTotalTime();
+
+            // 7. 顯示清除成功提示
+            showSaveNotification('已清除所有暫存資料 ✔', 'warning');
+        }
+
+        /**
+         * 從本機 localStorage 載入儲存的資料並還原到表單
+         */
+        function loadFormData() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+            if (!savedData) return; // 無儲存資料則直接返回
+
+            try {
+                const formData = JSON.parse(savedData);
+                
+                // 還原基本資料欄位
+                document.getElementById('studentClass').value = formData.studentClass || '';
+                document.getElementById('studentId').value = formData.studentId || '';
+                document.getElementById('studentName').value = formData.studentName || '';
+                document.getElementById('storyTitle').value = formData.storyTitle || '';
+                document.getElementById('originalPlot').value = formData.originalPlot || '';
+                document.getElementById('adaptationConcept').value = formData.adaptationConcept || '';
+                document.getElementById('visualStyle').value = formData.visualStyle || '';
+                document.getElementById('aiImageTool').value = formData.aiImageTool || '';
+                document.getElementById('aiVideoTool').value = formData.aiVideoTool || '';
+                document.getElementById('aiAudioTool').value = formData.aiAudioTool || '';
+                document.getElementById('youtubeLink').value = formData.youtubeLink || '';
+
+                // 還原分鏡表資料
+                if (formData.storyboard && formData.storyboard.length > 0) {
+                    const tbody = document.getElementById('storyboardBody');
+                    // 清空現有分鏡（保留第一行）
+                    while (tbody.children.length > 1) {
+                        tbody.removeChild(tbody.lastChild);
+                    }
+
+                    // 還原第一行分鏡資料
+                    const firstRow = tbody.querySelector('.scene-row');
+                    if (formData.storyboard[0]) {
+                        firstRow.querySelector('.scene-time').value = formData.storyboard[0].time || 5;
+                        firstRow.querySelector('.scene-visual').value = formData.storyboard[0].visual || '';
+                        firstRow.querySelector('.scene-motion').value = formData.storyboard[0].motion || '';
+                        firstRow.querySelector('.scene-audio').value = formData.storyboard[0].audio || '';
+                    }
+
+                    // 還原剩餘的分鏡行
+                    for (let i = 1; i < formData.storyboard.length; i++) {
+                        addScene(); // 新增一行
+                        const rows = document.querySelectorAll('.scene-row');
+                        const row = rows[i];
+                        // 填入儲存的資料
+                        row.querySelector('.scene-time').value = formData.storyboard[i].time || 5;
+                        row.querySelector('.scene-visual').value = formData.storyboard[i].visual || '';
+                        row.querySelector('.scene-motion').value = formData.storyboard[i].motion || '';
+                        row.querySelector('.scene-audio').value = formData.storyboard[i].audio || '';
+                    }
+                }
+            } catch (e) {
+                console.error('載入儲存資料失敗:', e);
+                showSaveNotification('載入儲存資料失敗，請重新填寫', 'error');
+            }
+        }
+
+        // --- 分鏡表相關功能 (原有功能不變) ---
+        function addScene() {
+            const tbody = document.getElementById('storyboardBody');
+            const rowCount = tbody.children.length;
+            const newRow = document.createElement('tr');
+            newRow.className = 'scene-row';
+            
+            newRow.innerHTML = `
+                <td class="p-3 border border-slate-200 text-center font-medium text-slate-500 scene-number">${rowCount + 1}</td>
+                <td class="p-3 border border-slate-200">
+                    <input type="number" min="1" value="5" class="scene-time w-full px-2 py-1 text-center border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none" oninput="calculateTotalTime(); saveFormData()">
+                </td>
+                <td class="p-3 border border-slate-200">
+                    <textarea rows="2" class="scene-visual w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="畫面內容..." oninput="saveFormData()"></textarea>
+                </td>
+                <td class="p-3 border border-slate-200">
+                    <textarea rows="2" class="scene-motion w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="動態描述..." oninput="saveFormData()"></textarea>
+                </td>
+                <td class="p-3 border border-slate-200">
+                    <textarea rows="2" class="scene-audio w-full px-2 py-1 border border-slate-300 rounded focus:ring-2 focus:ring-indigo-500 outline-none resize-none text-sm" placeholder="音效/旁白..." oninput="saveFormData()"></textarea>
+                </td>
+                <td class="p-3 border border-slate-200 text-center">
+                    <button type="button" onclick="removeScene(this)" class="text-red-500 hover:text-red-700">
+                        <i data-lucide="trash-2" class="w-5 h-5 mx-auto"></i>
+                    </button>
+                </td>
+            `;
+            tbody.appendChild(newRow);
+            updateSceneNumbers();
+            calculateTotalTime();
+            lucide.createIcons(); // 重新渲染圖標
+            saveFormData(); // 新增分鏡後自動儲存
+            showSaveNotification(); // 顯示自動儲存提示
+        }
+
+        function removeScene(btn) {
+            const row = btn.closest('tr');
+            const tbody = document.getElementById('storyboardBody');
+            if (tbody.children.length > 1) {
+                row.remove();
+                updateSceneNumbers();
+                calculateTotalTime();
+                saveFormData(); // 刪除分鏡後自動儲存
+                showSaveNotification(); // 顯示自動儲存提示
+            }
+        }
+
+        function updateSceneNumbers() {
+            const rows = document.querySelectorAll('.scene-row');
+            rows.forEach((row, index) => {
+                row.querySelector('.scene-number').innerText = index + 1;
+                // 第一行禁止刪除
+                const deleteBtn = row.querySelector('button');
+                if (rows.length === 1) {
+                    deleteBtn.disabled = true;
+                    deleteBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                } else {
+                    deleteBtn.disabled = false;
+                    deleteBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                }
+            });
+        }
+
+        function calculateTotalTime() {
+            const timeInputs = document.querySelectorAll('.scene-time');
+            let total = 0;
+            timeInputs.forEach(input => {
+                const val = parseInt(input.value) || 0;
+                total += val;
+            });
+
+            const display = document.getElementById('totalTimeDisplay');
+            const status = document.getElementById('timeStatus');
+            
+            display.innerText = total;
+
+            // 判斷時長是否符合規範
+            if (total >= 30 && total <= 90) {
+                display.className = "text-green-600 font-bold text-lg";
+                status.innerText = "(長度符合標準 ✔)";
+                status.className = "text-xs ml-2 text-green-600";
+            } else {
+                display.className = "text-red-600 font-bold text-lg";
+                status.innerText = "(請介於 30-90 秒 ❌)";
+                status.className = "text-xs ml-2 text-red-500";
+            }
+            return total;
+        }
+
+        // --- 匯出 Word 功能 (原有功能完全不變) ---
+        function exportToWord() {
+            // 基本驗證
+            const requiredFields = ['studentClass', 'studentId', 'studentName', 'storyTitle', 'originalPlot', 'adaptationConcept', 'visualStyle'];
+            let isValid = true;
+            requiredFields.forEach(id => {
+                if (!document.getElementById(id).value.trim()) {
+                    isValid = false;
+                }
+            });
+
+            if (!isValid) {
+                alert("請填寫所有必填欄位（第一、二區塊）後再匯出！");
+                return;
+            }
+
+            const totalTime = calculateTotalTime();
+            if (totalTime < 30 || totalTime > 90) {
+                const confirmExport = confirm(`目前總長度為 ${totalTime} 秒，不符合 30-90 秒的規定。確定仍要匯出嗎？`);
+                if (!confirmExport) return;
+            }
+
+            // 抓取資料
+            const data = {
+                className: escapeHtml(document.getElementById('studentClass').value),
+                studentId: escapeHtml(document.getElementById('studentId').value),
+                studentName: escapeHtml(document.getElementById('studentName').value),
+                storyTitle: escapeHtml(document.getElementById('storyTitle').value),
+                originalPlot: escapeHtml(document.getElementById('originalPlot').value).replace(/\n/g, '<br>'),
+                adaptationConcept: escapeHtml(document.getElementById('adaptationConcept').value).replace(/\n/g, '<br>'),
+                visualStyle: escapeHtml(document.getElementById('visualStyle').value),
+                aiImageTool: escapeHtml(document.getElementById('aiImageTool').value || '未填寫'),
+                aiVideoTool: escapeHtml(document.getElementById('aiVideoTool').value || '未填寫'),
+                aiAudioTool: escapeHtml(document.getElementById('aiAudioTool').value || '未填寫'),
+                youtubeLink: escapeHtml(document.getElementById('youtubeLink').value || '尚未填寫/製作中')
+            };
+
+            // 抓取分鏡表資料
+            let storyboardHTML = '';
+            const rows = document.querySelectorAll('.scene-row');
+            rows.forEach((row, index) => {
+                const time = escapeHtml(row.querySelector('.scene-time').value);
+                const visual = escapeHtml(row.querySelector('.scene-visual').value).replace(/\n/g, '<br>');
+                const motion = escapeHtml(row.querySelector('.scene-motion').value).replace(/\n/g, '<br>');
+                const audio = escapeHtml(row.querySelector('.scene-audio').value).replace(/\n/g, '<br>');
+
+                storyboardHTML += `
+                    <tr>
+                        <td style="border: 1px solid #000; padding: 8px; text-align: center;">${index + 1}</td>
+                        <td style="border: 1px solid #000; padding: 8px; text-align: center;">${time}s</td>
+                        <td style="border: 1px solid #000; padding: 8px;">${visual}</td>
+                        <td style="border: 1px solid #000; padding: 8px;">${motion}</td>
+                        <td style="border: 1px solid #000; padding: 8px;">${audio}</td>
+                    </tr>
+                `;
+            });
+
+            // 組合適用於 Word 的 HTML 結構
+            const wordDocumentHTML = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
+                <head>
+                    <meta charset='utf-8'>
+                    <title>《搜神記》AI動畫短片企劃書</title>
+                    <style>
+                        body { font-family: 'Microsoft JhengHei', 'PingFang TC', sans-serif; line-height: 1.6; }
+                        /* 封面樣式 */
+                        .cover-page { text-align: center; padding-top: 120pt; }
+                        .cover-title { font-size: 36pt; color: #1e3a8a; font-weight: bold; margin-bottom: 10pt; }
+                        .cover-subtitle { font-size: 24pt; color: #312e81; font-weight: bold; margin-bottom: 40pt; }
+                        .cover-story { font-size: 20pt; color: #475569; margin-bottom: 80pt; }
+                        .cover-info-table { margin: 0 auto; width: 50%; font-size: 16pt; text-align: left; }
+                        .cover-info-table td { padding: 10pt; border: none; }
+                        .cover-label { font-weight: bold; text-align: right; width: 40%; }
+                        
+                        /* 內文樣式 */
+                        .content-title { text-align: center; color: #1e3a8a; font-size: 20pt; border-bottom: 2px solid #1e3a8a; padding-bottom: 10px; margin-top: 0;}
+                        h2 { color: #312e81; font-size: 16pt; margin-top: 20px; background-color: #f1f5f9; padding: 5px 10px;}
+                        table.data-table { border-collapse: collapse; width: 100%; margin-top: 10px; }
+                        table.data-table th { background-color: #e0e7ff; border: 1px solid #000; padding: 8px; text-align: center; font-weight: bold;}
+                        table.data-table td { border: 1px solid #000; padding: 8px; }
+                        .info-title { background-color: #f8fafc; font-weight: bold; width: 120px;}
+                        .link-text { color: #2563eb; text-decoration: underline; }
+                    </style>
+                </head>
+                <body>
+                    <!-- 第一頁：封面 -->
+                    <div class="cover-page">
+                        <div class="cover-title">《搜神記》</div>
+                        <div class="cover-subtitle">生成式 AI 動畫短片企劃書</div>
+                        <div class="cover-story">改編文本：${data.storyTitle}</div>
+                        
+                        <table class="cover-info-table">
+                            <tr>
+                                <td class="cover-label">班級：</td>
+                                <td>${data.className}</td>
+                            </tr>
+                            <tr>
+                                <td class="cover-label">學號：</td>
+                                <td>${data.studentId}</td>
+                            </tr>
+                            <tr>
+                                <td class="cover-label">姓名：</td>
+                                <td>${data.studentName}</td>
+                            </tr>
+                        </table>
+                    </div>
+                    
+                    <!-- 強制分頁符號 -->
+                    <br clear="all" style="page-break-before:always" />
+
+                    <!-- 第二頁開始：企劃書內文 -->
+                    <div class="content-title">《搜神記》生成式 AI 動畫短片企劃書</div>
+                    
+                    <h2>一、基本資料</h2>
+                    <table class="data-table">
+                        <tr>
+                            <td class="info-title">班級</td>
+                            <td>${data.className}</td>
+                            <td class="info-title">學號</td>
+                            <td>${data.studentId}</td>
+                            <td class="info-title">姓名</td>
+                            <td>${data.studentName}</td>
+                        </tr>
+                    </table>
+
+                    <h2>二、文本選擇與改編概念</h2>
+                    <table class="data-table">
+                        <tr>
+                            <td class="info-title">文本篇名</td>
+                            <td>${data.storyTitle}</td>
+                        </tr>
+                        <tr>
+                            <td class="info-title">原著簡述</td>
+                            <td>${data.originalPlot}</td>
+                        </tr>
+                        <tr>
+                            <td class="info-title">改編概念</td>
+                            <td>${data.adaptationConcept}</td>
+                        </tr>
+                        <tr>
+                            <td class="info-title">視覺風格</td>
+                            <td>${data.visualStyle}</td>
+                        </tr>
+                    </table>
+
+                    <h2>三、AI 工具規劃</h2>
+                    <table class="data-table">
+                        <tr>
+                            <td class="info-title">圖像生成</td>
+                            <td>${data.aiImageTool}</td>
+                        </tr>
+                        <tr>
+                            <td class="info-title">影片生成</td>
+                            <td>${data.aiVideoTool}</td>
+                        </tr>
+                        <tr>
+                            <td class="info-title">音效配音</td>
+                            <td>${data.aiAudioTool}</td>
+                        </tr>
+                    </table>
+
+                    <h2>四、分鏡腳本 (總時長: ${totalTime} 秒)</h2>
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;">鏡頭</th>
+                                <th style="width: 60px;">秒數</th>
+                                <th>畫面內容與提示詞預想</th>
+                                <th>鏡頭動態描述</th>
+                                <th>音效/配音/字幕</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${storyboardHTML}
+                        </tbody>
+                    </table>
+
+                    <h2>五、影片成品連結</h2>
+                    <table class="data-table">
+                        <tr>
+                            <td class="info-title">YouTube 連結</td>
+                            <td>
+                                ${data.youtubeLink !== '尚未填寫/製作中' 
+                                    ? `<a href="${data.youtubeLink}" class="link-text">${data.youtubeLink}</a>` 
+                                    : data.youtubeLink}
+                            </td>
+                        </tr>
+                    </table>
+                </body>
+                </html>
+            `;
+
+            // 建立 Blob 並觸發下載
+            const blob = new Blob(['\ufeff', wordDocumentHTML], {
+                type: 'application/msword;charset=utf-8'
+            });
+            
+            // 檔案名稱
+            const filename = `${data.className}_${data.studentId}_${data.studentName}_AI動畫企劃.doc`;
+
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = filename;
+            
+            // 觸發點擊下載
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 避免特殊字元破壞 HTML 結構的輔助函式
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, function(m) { return map[m]; });
+        }
+
+        // 輸入框變更時顯示自動儲存提示
+        document.querySelectorAll('input, textarea').forEach(element => {
+            element.addEventListener('input', () => {
+                showSaveNotification();
+            });
+        });
+    </script>
+</body>
+</html>
